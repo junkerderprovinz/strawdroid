@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: ["**", "!renovate/**"]
     tags: ["v*"]
     paths-ignore:
       - "**/*.md"
@@ -80,6 +80,10 @@ jobs:
             suffix: ""
           - api: 34
             suffix: "-api34"
+    env:
+      # Only main, release tags and rebuilds of the newest release publish.
+      # Other branches build and smoke-test.
+      PUBLISH: ${{ github.ref_type == 'tag' || github.ref_name == 'main' || needs.release.outputs.tag != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -101,7 +105,7 @@ jobs:
       # No push from a pull request: a fork PR gets no secrets, and unreviewed
       # code should not be published even when it could be.
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
+        if: env.PUBLISH == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
@@ -112,7 +116,7 @@ jobs:
       # DOCKERHUB_TOKEN secret are both set; until then the run publishes to
       # GHCR alone.
       - name: Log in to Docker Hub
-        if: ${{ github.event_name != 'pull_request' && vars.DOCKERHUB_USERNAME != '' }}
+        if: ${{ env.PUBLISH == 'true' && vars.DOCKERHUB_USERNAME != '' }}
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
@@ -174,12 +178,69 @@ jobs:
 
       # amd64 only: the emulator runs an x86_64 system image under KVM, which an
       # arm64 build could not.
-      - name: Build and push
+      - name: Build the image for the smoke test
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           platforms: linux/amd64
-          push: ${{ github.event_name != 'pull_request' }}
+          load: true
+          tags: strawdroid:smoke
+          build-args: |
+            ANDROID_API=${{ matrix.api }}
+          cache-from: type=gha,scope=api${{ matrix.api }}
+          no-cache: ${{ needs.release.outputs.tag != '' }}
+          provenance: false
+
+      # Hosted runners have KVM, but /dev/kvm belongs to root until a udev rule
+      # opens it.
+      - name: Open /dev/kvm to the container
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      # Nothing is pushed unless the WebUI serves, Android finishes booting, the
+      # container prints its READY line and the log carries no error. A cold
+      # first boot creates the data partition, hence the long budget.
+      - name: "Smoke test: Android must boot and the WebUI must serve"
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          docker run -d --name sd-smoke --device /dev/kvm --shm-size 2g -p 3001:3001 strawdroid:smoke
+          trap 'docker rm -f sd-smoke >/dev/null 2>&1 || true' EXIT
+          deadline=$((SECONDS + 1500))
+          # Matched on a captured copy: `docker logs | grep -q` under pipefail
+          # dies of SIGPIPE once more log follows the match.
+          until grep -qE 'STRAWDROID IS (NOT )?READY' <<< "$(docker logs sd-smoke 2>&1)"; do
+            if [ -z "$(docker ps -q --filter name=^sd-smoke$)" ]; then
+              echo "::error::the container exited before it was ready"; docker logs sd-smoke; exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::no READY line within 1500s"; docker logs sd-smoke; exit 1
+            fi
+            sleep 10
+          done
+          log="$(docker logs sd-smoke 2>&1)"
+          echo "$log"
+          grep -q 'STRAWDROID IS READY' <<< "$log" || { echo "::error::the container did not become ready"; exit 1; }
+          booted=$(docker exec sd-smoke adb shell getprop sys.boot_completed | tr -d '\r\n')
+          [ "$booted" = 1 ] || { echo "::error::adb reports sys.boot_completed=${booted}"; exit 1; }
+          code=$(curl -ks -o /dev/null -w '%{http_code}' --max-time 10 https://127.0.0.1:3001/ || true)
+          echo "WebUI answered ${code}"
+          [ "$code" != "000" ] || { echo "::error::the WebUI did not answer on 3001"; exit 1; }
+          [ -n "$(docker ps -q --filter name=^sd-smoke$)" ] || { echo "::error::the container stopped after it was ready"; exit 1; }
+          if grep -inE '\b(error|fatal)\b|traceback|panic:' <<< "$log"; then
+            echo "::error::the log above carries errors"; exit 1
+          fi
+
+      - name: Build and push
+        if: env.PUBLISH == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
@@ -204,7 +265,7 @@ jobs:
             --clobber
 
       - name: Say where it went
-        if: github.event_name != 'pull_request'
+        if: env.PUBLISH == 'true'
         run: |
           echo "### Published" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
