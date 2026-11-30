@@ -11,7 +11,7 @@
   <a href="https://hub.docker.com/r/junkerderprovinz/strawdroid"><img src="https://img.shields.io/docker/image-size/junkerderprovinz/strawdroid/latest?style=for-the-badge&logo=docker&logoColor=white&label=Size&color=1d99f3" alt="Image Size" height="36"></a>&nbsp;
   <a href="https://developer.android.com/about/versions/16"><img src="https://img.shields.io/badge/Android-16%20%7C%20API%2036-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android 16, API 36" height="36"></a>&nbsp;
   <a href="https://github.com/selkies-project/selkies"><img src="https://img.shields.io/badge/Selkies-WebRTC-393939?style=for-the-badge&logo=webrtc&logoColor=white" alt="Selkies" height="36"></a>&nbsp;
-  <a href="templates/strawdroid.xml"><img src="https://img.shields.io/badge/Unraid-Template-f15a2c?style=for-the-badge&logo=unraid&logoColor=white" alt="Unraid Template" height="36"></a>&nbsp;
+  <a href="https://raw.githubusercontent.com/junkerderprovinz/unraid-apps/main/strawdroid/strawdroid.xml"><img src="https://img.shields.io/badge/Unraid-Template-f15a2c?style=for-the-badge&logo=unraid&logoColor=white" alt="Unraid Template" height="36"></a>&nbsp;
   <a href="https://github.com/junkerderprovinz/strawdroid/releases/latest"><img src="https://img.shields.io/github/v/release/junkerderprovinz/strawdroid?style=for-the-badge&logo=github&logoColor=white&label=Release" alt="Release" height="36"></a>&nbsp;
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge&logo=gnu&logoColor=white" alt="License: AGPL-3.0" height="36"></a>
 </p>
@@ -126,7 +126,7 @@ docker run -d --name StrawDroid \
   junkerderprovinz/strawdroid:latest
 ```
 
-`PUID` and `PGID` should be the user that owns `/path/to/config` on the host. The values above are Unraid's `nobody:users`; on a plain Linux box `$(id -u)` and `$(id -g)` are usually right. On Unraid use [`templates/strawdroid.xml`](templates/strawdroid.xml), which puts the container on its own IP so no port mapping is needed.
+`PUID` and `PGID` should be the user that owns `/path/to/config` on the host. The values above are Unraid's `nobody:users`; on a plain Linux box `$(id -u)` and `$(id -g)` are usually right. On Unraid use [`strawdroid.xml`](https://github.com/junkerderprovinz/unraid-apps/blob/main/strawdroid/strawdroid.xml) from the unraid-apps catalog, which puts the container on its own IP so no port mapping is needed.
 
 **Flutter apps need one setting on the host.** Their renderer makes the emulator reserve tens of terabytes of address space, of which it uses a few gigabytes. In Linux's default overcommit mode a reservation that large is refused, and the emulator crashes as soon as a Flutter app draws. `sysctl -w vm.overcommit_memory=1` on the host fixes it; on Unraid, add that line to `/boot/config/go` to keep it after a reboot. The setting belongs to the host, so the container cannot change it, but its log warns while it is still 0.
 
