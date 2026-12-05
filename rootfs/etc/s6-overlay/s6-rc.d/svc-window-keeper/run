@@ -2,9 +2,9 @@
 # shellcheck shell=bash
 # Keeps the emulator window on the screen. It can open partly above the visible
 # area (at y = -551 on a 768-pixel desktop), and Selkies resizes the X display
-# with every browser resize, so a one-off placement in openbox's rc.xml would not
-# hold. The window is moved only when an edge is off screen, so a window
-# somebody dragged to a visible spot stays there.
+# with every browser resize, so a one-off placement in the window manager's
+# rc.xml would not hold. The window is moved only when an edge is off screen,
+# so a window somebody dragged to a visible spot stays there.
 export DISPLAY="${DISPLAY:-:1}"
 
 for _ in $(seq 1 120); do

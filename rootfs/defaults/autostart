@@ -1,5 +1,5 @@
 #!/bin/sh
-# openbox runs this with /bin/sh (dash), so no bashisms.
+# The Selkies window manager runs this with /bin/sh (dash), so no bashisms.
 #
 # The emulator is started by its own s6 service, which restarts it when it
 # dies, so this only sets the background and the keymap. init-strawdroid

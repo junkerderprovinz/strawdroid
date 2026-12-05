@@ -12,9 +12,12 @@ SEED=/defaults/seed
 # the emulator reads it again each time an app opens the camera.
 CAMERA=/config/camera
 CAMERA_MODE="${EMULATOR_CAMERA_BACK:-video}"
-# svc-emulator has the emulator record from this sink's monitor. Selkies plays
-# the browser's microphone into it as well, so the two are heard mixed.
+# svc-emulator creates this sink and has the emulator record from its monitor.
+# Selkies plays the browser's microphone into it as well, so the two are heard
+# mixed. PulseAudio turns root away on its own socket, so sk uses the anonymous
+# one svc-emulator opens.
 MIC_SINK=input
+export PULSE_SERVER="${PULSE_SERVER:-unix:/tmp/strawdroid-pulse}"
 # The player and its loop carry this name, so `sk mic off` finds both again.
 MIC_PLAYER=strawdroid-mic
 PCAPDROID=com.emanuelef.remote_capture
@@ -377,7 +380,7 @@ mic)
         exit 1
     fi
     if ! pactl list short sinks 2>/dev/null | cut -f2 | grep -x "${MIC_SINK}" >/dev/null; then
-        echo "Selkies has no input sink, so there is nothing to play into." >&2
+        echo "PulseAudio has no input sink yet, so there is nothing to play into." >&2
         exit 1
     fi
     require_device

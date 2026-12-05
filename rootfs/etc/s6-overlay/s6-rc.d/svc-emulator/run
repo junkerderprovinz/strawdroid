@@ -31,9 +31,9 @@ if [[ "${gpu}" == auto ]]; then
     fi
 fi
 
-# The variables startwm.sh exports for the desktop, which this service does not
-# inherit. With them the emulator gets NVIDIA's own OpenGL rather than Mesa's
-# zink layered over the Vulkan driver. Intel and AMD get DRI3 from Xvfb.
+# Mesa's settings for an NVIDIA card behind the nvidia runtime. With them the
+# emulator gets NVIDIA's own OpenGL rather than Mesa's zink layered over the
+# Vulkan driver. Intel and AMD get DRI3 from Xvfb.
 if [[ "${gpu}" == host && "${nvidia}" == true && "${DISABLE_ZINK,,}" == false ]]; then
     export LIBGL_KOPPER_DRI2=1
     export MESA_LOADER_DRIVER_OVERRIDE=zink
@@ -60,36 +60,45 @@ if [[ "${ROOT,,}" == "true" ]]; then
     args+=(-writable-system)
 fi
 
-# Selkies runs PulseAudio for the desktop, so the emulator's sound reaches the
-# browser through it.
-# Its socket sits in /defaults, which only root may enter, so the emulator gets
-# a socket of its own in /tmp.
+# The Selkies session runs PulseAudio as abc and turns root away, so pactl runs
+# as abc. The emulator's sound reaches the browser through it.
 #
 # Without host audio the microphone is silent, and the default source is the
-# desktop's own output, so the phone would hear itself. It records from
-# Selkies' "input" sink instead, which carries the browser's microphone and
-# whatever `sk mic` plays. Selkies creates that sink a few seconds after
-# PulseAudio starts.
+# desktop's own output, so the phone would hear itself. It records from the
+# "input" sink instead, which carries the browser's microphone and whatever
+# `sk mic` plays. Selkies creates "input" and its capture sink "output" only
+# once a browser sends sound, and takes over sinks that are already there, so
+# both are created here the way Selkies would.
+#
+# The socket in /tmp takes anonymous clients, so sk reaches PulseAudio when
+# docker exec runs it as root.
 pulse_socket=/tmp/strawdroid-pulse
+pa() { s6-setuidgid abc pactl "$@"; }
 if [[ "${EMULATOR_AUDIO,,}" != "true" ]]; then
     args+=(-no-audio)
 else
     for _ in $(seq 1 30); do
-        pactl list short sources 2>/dev/null | cut -f2 | grep -qx input.monitor && break
+        pa info >/dev/null 2>&1 && break
         sleep 1
     done
+    for sink in output input; do
+        if ! pa list short sinks 2>/dev/null | cut -f2 | grep -qx "${sink}"; then
+            pa load-module module-null-sink "sink_name=${sink}" >/dev/null
+        fi
+    done
+    pa set-default-sink output
     # A socket file left by a PulseAudio that was killed still exists but
     # answers nobody, so ask PulseAudio rather than the filesystem.
-    if ! pactl list short modules 2>/dev/null | grep -q "socket=${pulse_socket}"; then
+    if ! pa list short modules 2>/dev/null | grep -q "socket=${pulse_socket}"; then
         rm -f "${pulse_socket}"
-        pactl load-module module-native-protocol-unix "socket=${pulse_socket}" auth-anonymous=1 >/dev/null
+        pa load-module module-native-protocol-unix "socket=${pulse_socket}" auth-anonymous=1 >/dev/null
     fi
     export PULSE_SERVER="unix:${pulse_socket}"
-    if pactl list short sources 2>/dev/null | cut -f2 | grep -qx input.monitor; then
+    if pa list short sources 2>/dev/null | cut -f2 | grep -qx input.monitor; then
         export PULSE_SOURCE=input.monitor
         args+=(-allow-host-audio)
     else
-        echo "[svc-emulator] Selkies has no input sink, so the microphone stays silent"
+        echo "[svc-emulator] PulseAudio has no input sink, so the microphone stays silent"
     fi
 fi
 

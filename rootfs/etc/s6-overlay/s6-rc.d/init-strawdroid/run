@@ -1,9 +1,8 @@
 #!/usr/bin/with-contenv bash
 # shellcheck shell=bash
-# Runs after init-selkies-config, which seeds openbox's autostart and menu.xml
-# from /defaults on first boot only. The autostart is copied again on every
-# start so an image update reaches it; menu.xml stays first-boot-only so hand
-# edits survive.
+# Runs after init-selkies-config, which seeds the autostart from /defaults on
+# first boot only. It is copied again on every start so an image update reaches
+# it. On X11 the Selkies window manager reads it from the openbox folder.
 #
 # The AVD is created once in /config and kept. It holds the installed app, the
 # folder permission granted through the SAF picker and whatever a test wrote,
@@ -21,6 +20,19 @@ mkdir -p "${CONFIG_HOME}/openbox" \
 cp -af /defaults/autostart "${CONFIG_HOME}/openbox/autostart"
 chmod 0755 "${CONFIG_HOME}/openbox/autostart"
 log "autostart synced from /defaults/autostart"
+
+# Earlier images copied their openbox menu into /config on first boot, and its
+# Reconfigure and Restart entries do nothing under the Selkies window manager.
+# init-selkies-config restores menu.xml from menu.xml.bak, so both go when
+# they are an untouched copy.
+for menu in "${CONFIG_HOME}/openbox/menu.xml" "${CONFIG_HOME}/openbox/menu.xml.bak"; do
+    case "$(md5sum "${menu}" 2>/dev/null | cut -d' ' -f1)" in
+        d2d60f7216244295293fc9fa453f4dbb|6d4ad7d8e9a367e4218a9a618a2ed935|f8e53e8c02010a272bd45326a9683d68)
+            rm -f "${menu}"
+            log "removed the old openbox menu ${menu}"
+            ;;
+    esac
+done
 
 # Flutter apps make the emulator's renderer reserve tens of terabytes of address
 # space, of which it uses a few gigabytes. In the kernel's default overcommit

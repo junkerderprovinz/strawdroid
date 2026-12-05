@@ -20,7 +20,7 @@
 # `docker run` by the Unraid template, which keeps the image vendor-neutral.
 # The flavour is pinned rather than :latest or the floating :dev tag.
 # renovate: datasource=docker depName=ghcr.io/linuxserver/baseimage-selkies
-ARG BASE_TAG=ubunturesolute@sha256:d4ae325a438128738bfb058ef4f8e9b08ff11233e450944c40c6de23d317b7c7
+ARG BASE_TAG=ubunturesolute@sha256:0875db2b19baa803ea53826a3d30ea34787b410ba21e8734a0de4467b697aa1f
 FROM ghcr.io/linuxserver/baseimage-selkies:${BASE_TAG}
 
 LABEL maintainer="junkerderprovinz"
@@ -32,13 +32,21 @@ LABEL org.opencontainers.image.source="https://github.com/junkerderprovinz/straw
 # TITLE feeds the PWA manifest and SELKIES_UI_TITLE the web client's tab and
 # sidebar; this base needs both.
 #
-# The Selkies server enables basic auth by default, with well-known credentials
-# (ubuntu / mypasswd). With SELKIES_ENABLE_BASIC_AUTH=false there is no login
-# unless CUSTOM_USER and PASSWORD are set, and init-nologin strips the empty
-# values Unraid passes for blank template fields.
+# The Selkies server enables basic auth by default. With
+# SELKIES_ENABLE_BASIC_AUTH=false there is no login until PASSWORD is set, and
+# the blank PASSWORD Unraid passes for an empty template field counts as unset.
+#
+# svc-emulator starts the emulator, not the window manager, which must not
+# maximise its windows: the phone would stretch and its tool strip would cover
+# the screen. The phone is the whole session, so the switch to the Selkies
+# desktop shell leaves the window menus. SELKIES_APP_LOGS keeps the autostart's
+# output in the container log, where the base would discard it.
 ENV TITLE="StrawDroid" \
     SELKIES_UI_TITLE="StrawDroid" \
-    SELKIES_ENABLE_BASIC_AUTH="false"
+    SELKIES_ENABLE_BASIC_AUTH="false" \
+    SELKIES_WM_MAXIMIZE="false" \
+    SELKIES_SESSION_SWITCH="false" \
+    SELKIES_APP_LOGS="true"
 
 # The emulator's adb binds to loopback only, so socat forwards it; without it
 # Android Studio cannot reach the device.
@@ -55,8 +63,6 @@ RUN set -eux; \
         fonts-liberation2 \
         # Sets the desktop background, see rootfs/defaults/autostart.
         feh \
-        # openbox-xdg-autostart logs a complaint on every boot without it.
-        python3-xdg \
         # sk camera encodes pictures, videos and Morse flashes for the
         # emulator's video camera.
         ffmpeg \
@@ -196,14 +202,6 @@ RUN set -eux; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# The base serves the web client without a cache header, so browsers keep the
-# page for days and show a black "connecting" screen while the container is
-# stopped. no-cache makes every load ask the container first.
-RUN set -eux; \
-    conf=/defaults/default.conf; \
-    grep -q 'location SUBFOLDER {' "$conf"; \
-    sed -i 's|^\( *\)location SUBFOLDER {|&\n\1  add_header Cache-Control "no-cache" always;|' "$conf"
-
 COPY rootfs/ /
 
 # Suppress the base image's branding so the log ends on our own READY banner.
@@ -218,7 +216,6 @@ RUN chmod +x \
     /usr/local/bin/print-banner.sh \
     /usr/local/bin/sk \
     /usr/local/bin/strawdroid-sync \
-    /etc/s6-overlay/s6-rc.d/init-nologin/run \
     /etc/s6-overlay/s6-rc.d/init-strawdroid/run \
     /etc/s6-overlay/s6-rc.d/svc-emulator/run \
     /etc/s6-overlay/s6-rc.d/svc-adb-bridge/run \
@@ -228,11 +225,10 @@ RUN chmod +x \
     /etc/s6-overlay/s6-rc.d/svc-branding/run \
     /etc/s6-overlay/s6-rc.d/svc-test-tools/run \
     /etc/s6-overlay/s6-rc.d/svc-root/run \
-    /defaults/autostart \
-    /defaults/startwm.sh
+    /defaults/autostart
 
-# init-nginx copies /usr/share/selkies/www/icon.png into favicon.ico on every
-# start. The build fails if the base moves that path.
+# init-selkies-config hands /usr/share/selkies/www/icon.png to Selkies as the
+# web client's icon on every start. The build fails if the base moves that path.
 COPY assets/icon.png /usr/local/share/strawdroid-icon.png
 RUN set -eux; \
     dst=/usr/share/selkies/www/icon.png; \
