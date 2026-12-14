@@ -29,6 +29,16 @@ LABEL org.opencontainers.image.description="StrawDroid - a real Android emulator
 LABEL org.opencontainers.image.vendor="junkerderprovinz"
 LABEL org.opencontainers.image.source="https://github.com/junkerderprovinz/strawdroid"
 
+# Dashboards that read container labels list StrawDroid with these. The address
+# depends on the host, so the template sets homepage.href.
+LABEL homepage.group="Tools" \
+      homepage.name="StrawDroid" \
+      homepage.icon="https://raw.githubusercontent.com/junkerderprovinz/unraid-apps/main/strawdroid/icon.png" \
+      homepage.description="Android emulator reached over adb" \
+      glance.name="StrawDroid" \
+      glance.icon="https://raw.githubusercontent.com/junkerderprovinz/unraid-apps/main/strawdroid/icon.png" \
+      glance.description="Android emulator reached over adb"
+
 # TITLE feeds the PWA manifest and SELKIES_UI_TITLE the web client's tab and
 # sidebar; this base needs both.
 #

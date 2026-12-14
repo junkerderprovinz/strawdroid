@@ -46,6 +46,11 @@ services:
       # under Download/share, so it can be installed by tapping it.
       # - /path/to/downloads:/share:ro
 
+    # The image already names StrawDroid for dashboards that read container
+    # labels. This one makes the entry a link to the desktop.
+    # labels:
+    #   homepage.href: "https://<this-host>:3001/"
+
     shm_size: "2gb"
 
     # The emulator holds about 6 GB even idle with no app installed.
