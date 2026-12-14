@@ -188,7 +188,7 @@ jobs:
           build-args: |
             ANDROID_API=${{ matrix.api }}
           cache-from: type=gha,scope=api${{ matrix.api }}
-          no-cache: ${{ needs.release.outputs.tag != '' }}
+          no-cache: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           provenance: false
 
       # Hosted runners have KVM, but /dev/kvm belongs to root until a udev rule
