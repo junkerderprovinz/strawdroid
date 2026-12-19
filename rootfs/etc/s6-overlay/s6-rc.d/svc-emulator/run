@@ -122,9 +122,13 @@ fi
 # half-open dialogs and earlier permissions included, into the next start, and
 # a test rig has to start clean.
 #
-# -no-metrics: without it a leftover crash record makes the emulator wait for
-# consent in a crash dialog ("Showing crashdialog to get consent"), and it never
-# boots. Metrics stay off because the rig runs unfinished code.
+# -no-metrics: metrics stay off because the rig runs unfinished code.
+#
+# A crash report left by the last run, and every stop leaves one, makes the
+# emulator wait for consent in a crash dialog ("Showing crashdialog to get
+# consent") that nobody can answer, so it never boots. -no-metrics does not
+# prevent that in emulator 37; switching crash reporting off does.
+export ANDROID_EMU_ENABLE_CRASH_REPORTING=0
 exec s6-setuidgid abc \
     "${ANDROID_SDK_ROOT}/emulator/emulator" \
     -avd "${AVD_NAME}" \
