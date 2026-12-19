@@ -208,7 +208,6 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name sd-smoke --device /dev/kvm --shm-size 2g -p 3001:3001 strawdroid:smoke
-          trap 'docker rm -f sd-smoke >/dev/null 2>&1 || true' EXIT
           deadline=$((SECONDS + 1500))
           # Matched on a captured copy: `docker logs | grep -q` under pipefail
           # dies of SIGPIPE once more log follows the match.
@@ -235,6 +234,29 @@ jobs:
           if grep -nE '^Traceback|panic:' <<< "$log"; then
             echo "::error::a process in the container crashed"; exit 1
           fi
+
+      # s6 starts the emulator again after a crash, and that start has to boot
+      # with no one there to click through a crash report dialog.
+      - name: "Smoke test: Android must boot again after the emulator crashed"
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          old=$(docker exec sd-smoke pgrep -f qemu-system-x86_64 | head -n 1)
+          docker exec sd-smoke kill -SEGV "$old"
+          deadline=$((SECONDS + 600))
+          until [ "$(docker exec sd-smoke adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r\n')" = 1 ] &&
+            [ "$(docker exec sd-smoke pgrep -f qemu-system-x86_64 | head -n 1)" != "$old" ]; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              docker logs --tail 60 sd-smoke
+              echo "::error::Android did not boot again within 600s of the crash"; exit 1
+            fi
+            sleep 10
+          done
+          echo "booted again after the crash"
+
+      - name: Remove the smoke test container
+        if: always()
+        run: docker rm -f sd-smoke >/dev/null 2>&1 || true
 
       - name: Build and push
         if: env.PUBLISH == 'true'
