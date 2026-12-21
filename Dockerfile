@@ -20,7 +20,7 @@
 # `docker run` by the Unraid template, which keeps the image vendor-neutral.
 # The flavour is pinned rather than :latest or the floating :dev tag.
 # renovate: datasource=docker depName=ghcr.io/linuxserver/baseimage-selkies
-ARG BASE_TAG=ubunturesolute@sha256:55a97fdb00719e138039ccf77d7798cf7484666fc368c00d673869ee4f3109a0
+ARG BASE_TAG=ubunturesolute@sha256:bf73ae8efcf5c6810523875b7cd81903951beb474ee8b6c19bf48b0b95a17353
 FROM ghcr.io/linuxserver/baseimage-selkies:${BASE_TAG}
 
 LABEL maintainer="junkerderprovinz"
