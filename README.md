@@ -80,17 +80,19 @@ If it has earned a place on your server or computer, toss a coin to your knight:
 
 <p><a id="3-what-it-looks-like" href="#3-what-it-looks-like"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/sections/3-what-it-looks-like-dark.svg"><img src=".github/assets/sections/3-what-it-looks-like.svg" alt="3. What it looks like" width="100%"></picture></a></p>
 
-<p align="center">
-  <img src=".github/assets/screenshots/desktop.png" alt="The emulated phone and a terminal on the Selkies desktop, seen in a browser" width="100%">
-  <br><em>Android 16 on the Selkies desktop, in a browser. The strip beside the phone is the emulator's own toolbar, and the terminal is one right-click away.</em>
-</p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/strawdroid/main/.github/assets/screenshots/desktop.png"><img src="https://raw.githubusercontent.com/junkerderprovinz/strawdroid/main/.github/assets/screenshots/desktop-light.png" alt="The emulated phone with its app drawer open and a terminal that installed an app, seen in a browser" width="100%"></picture></p>
+
+### A real Android phone, in a browser tab
+
+Android 16 runs on your server, with Play services and all. The terminal beside it installs your build with one command.
 
 <br>
 
-<p align="center">
-  <img src=".github/assets/screenshots/device.png" alt="The share folder in the Files app, the app drawer and the Android version page on the emulated device" width="100%">
-  <br><em>Anything dropped into <code>/share</code> turns up under <code>Download/share</code>, so a build can be installed by tapping it. The app drawer shows it installed, and the device says what it is: Android 16.</em>
-</p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/strawdroid/main/.github/assets/screenshots/device.png"><img src="https://raw.githubusercontent.com/junkerderprovinz/strawdroid/main/.github/assets/screenshots/device-light.png" alt="Three phone screens: the share folder with an APK, the StrawDroid home screen and the app drawer with the installed app" width="100%"></picture></p>
+
+### Drop an APK in the share, tap it on the phone
+
+Whatever you put into /share turns up under Download on the phone. Tap the file to install it, and it joins the others in the app drawer.
 
 <br>
 
